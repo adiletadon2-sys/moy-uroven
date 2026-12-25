@@ -88,6 +88,9 @@ dialog .seg{background:#0b0b0c}
 .grid30{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-gap:5px;margin:14px 0 6px}.grid30 span{display:grid;place-items:center;height:30px;border-radius:7px;background:#1f1f23;color:#8b8882;font-size:13px}
 .grid30 .ok{background:var(--gold);color:#17120a;font-weight:600}.grid30 .cur{box-shadow:inset 0 0 0 2px var(--gold);color:var(--ink)}
 .ch{border-bottom:1px solid var(--line);padding:18px 0 6px}.ch b{font-size:17px;word-break:break-word}.ch .q{border:0}.ch .plain{min-height:44px}.ch>button:not(.plain){width:100%;margin:8px 0}#chLen{flex-wrap:wrap}
+.medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:10px;margin-top:14px}
+.medals button{background:none;padding:6px 2px;font-size:13px;line-height:1.25;color:var(--dim);display:flex;flex-direction:column;align-items:center}.medals .got{color:var(--ink)}
+.medals svg{width:74px;margin-bottom:6px;flex:none}#bArt svg{display:block;width:100%}
 </style>
 </head>
 <body>
@@ -141,6 +144,9 @@ dialog .seg{background:#0b0b0c}
   <p class="dim" id="mNone" style="margin-top:6px">Отложенные деньги тоже дают опыт. Вся цель целиком стоит 2000 очков.</p>
   <button class="main" id="mAdd" style="margin-top:14px"></button>
  </section>
+ <section class="s" data-tab="grow">
+  <div class="row"><h2>Достижения</h2><span class="dim" id="bNum"></span></div><div class="medals" id="medals"></div>
+ </section>
  <nav id="tabs"><button data-go="day">Сегодня</button><button data-go="will">Воля</button><button data-go="grow">Рост</button></nav>
 </div>
 </main>
@@ -157,6 +163,9 @@ dialog .seg{background:#0b0b0c}
 <form id="chForm" novalidate><div class="pick" id="chList" style="margin-top:0"></div><div id="chLab"><label>Что будете делать каждый день<input id="chText" maxlength="60" autocomplete="off" placeholder="Например, писать страницу текста"></label>
 <p class="dim" style="margin-top:16px">Сколько дней</p><div class="seg" id="chLen"></div><p class="dim" style="margin-top:16px">Что прокачивает</p><div class="seg" id="chStat"></div></div><p class="dim" id="chRule"></p><p class="err" id="chErr"></p><button class="main">Начать сегодня</button></form></dialog>
 
+<dialog id="bDlg"><div class="row"><h2 id="bName"></h2><button class="plain" data-close>Закрыть</button></div>
+<div id="bArt" style="width:150px;margin:14px auto"></div><p id="bText" style="text-align:center"></p><div class="bar" style="margin-top:16px"><i id="bBar"></i></div><p class="dim" id="bProg" style="text-align:center;margin-top:8px"></p></dialog>
+
 <dialog id="tDlg"><div class="row"><h2>Какие качества растить</h2><button class="plain" data-close>Готово</button></div>
 <p class="dim" style="margin-top:8px">До трёх одновременно, так проще удержать внимание. Уровни сохраняются, даже если качество убрать.</p><p class="err" id="tErr"></p><div class="pick" id="tList"></div></dialog>
 
@@ -168,6 +177,7 @@ dialog .seg{background:#0b0b0c}
 
 <dialog id="setDlg"><div class="row"><h2>Настройки</h2><button class="plain" data-close>Закрыть</button></div>
 <form id="nForm" novalidate><label id="nLab">Имя<input id="nName" maxlength="24" autocomplete="off"></label><button class="main" id="nBtn">Сохранить имя</button></form>
+<button id="sndBtn" style="width:100%;margin-top:16px"></button>
 <form id="cForm" novalidate><div><h2>Копия прогресса</h2><p class="dim">Прогресс хранится только в этом браузере. Сохраните текст копии в заметках, чтобы восстановить его на другом телефоне.</p></div>
 <label>Текст копии<textarea id="cText" autocomplete="off"></textarea></label><p class="err" id="cErr"></p><button type="button" id="cCopy">Скопировать мою копию</button><button id="cLoad">Восстановить из текста</button></form></dialog>
 
@@ -234,14 +244,48 @@ function settle(d){
  if(bonus('week'+m,weekSum(m)>=weekTarget(m),d,'will',100))out.push('Испытание недели пройдено: +100 к воле');
  return out}
 /* любое изменение опыта идёт через act: сохранить, показать, поздравить */
-function act(d,f){hush();
+/* звуки собираются на лету, без файлов */
+let ac=null;
+function actx(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new A()}if(ac.state!=='running'){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}return ac}catch(e){return null}}
+['touchend','click'].forEach(n=>document.addEventListener(n,()=>{if(st&&st.snd!==false)actx()},{passive:true,capture:true}));
+/* ноты: [частота, начало, длина] */
+const SND={tick:[[880,0,.09],[1319,.07,.16]],undo:[[440,0,.09],[330,.07,.14]],coin:[[1568,0,.08],[2093,.08,.3]],level:[[523,0,.2],[659,.12,.2],[784,.24,.2],[1047,.36,.6]],badge:[[784,0,.16],[988,.12,.16],[1175,.24,.5]],focus:[[659,0,.6],[988,.35,.6],[1319,.7,1]]};
+function play(n){if(!st||st.snd===false)return;const a=actx();if(!a)return;try{const t0=a.currentTime+.02;SND[n].forEach(x=>{const o=a.createOscillator(),g=a.createGain(),t=t0+x[1];o.type='triangle';o.frequency.value=x[0];g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.16,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+x[2]);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+x[2]+.03)})}catch(e){}}
+
+/* значки: [ключ, название, условие, значение, сколько нужно, рисунок] */
+const cnt=f=>st.log.filter(f).length,deeds=()=>cnt(real),isF=l=>pre(l,'focus:')&&l.s==='will';
+function longest(){const d={};st.log.forEach(l=>{if(real(l))d[l.d]=1});let b=0,n=0,p='';Object.keys(d).sort().forEach(x=>{n=p&&plus(p,1)===x?n+1:1;p=x;b=Math.max(b,n)});return b}
+const fMins=()=>st.log.reduce((a,l)=>a+(isF(l)&&l.m||0),0),maxClean=()=>Math.max(0,...(st.clean||[]).map(c=>Math.max(c.best,gap(c.since,today())))),chWins=()=>(st.chWon||[]).length+(st.chs||[]).filter(c=>c.done.length>=c.L).length;
+const mPart=()=>st.money?Math.floor(mSaved()/st.money.target*100+1e-9):0,tMax=()=>Math.max(1,...TR.map(t=>tLev(t[0]).n)),perf=()=>cnt(l=>l.q==='perfect'),holdN=()=>cnt(l=>pre(l,'hold:')),weekN=()=>cnt(l=>pre(l,'week'));
+const BD=[['a1','Первый шаг','Выполните первое дело',deeds,1,'ok'],['a2','Полсотни','Выполните 50 дел',deeds,50,'ok'],['a3','Двигатель','Выполните 250 дел',deeds,250,'ok'],
+['s1','Разгон','Серия 3 дня подряд',longest,3,'fire'],['s2','Неделя огня','Серия 7 дней подряд',longest,7,'fire'],['s3','Не остановить','Серия 30 дней подряд',longest,30,'fire'],
+['p1','Идеальный день','Закройте все дела за день',perf,1,'star'],['p2','Без изъяна','Десять идеальных дней',perf,10,'star'],['w1','Четыре недели','Пройдите 4 испытания недели',weekN,4,'star'],
+['f1','Час тишины','60 минут в фокусе',fMins,60,'clock'],['f2','Глубина','600 минут в фокусе',fMins,600,'clock'],['f3','Мастер фокуса','3000 минут в фокусе',fMins,3000,'clock'],
+['h1','Первая победа','Устойте перед срывом один раз',holdN,1,'shield'],['h2','Железная выдержка','Устойте 25 раз',holdN,25,'shield'],['c1','Чистый месяц','30 дней без срыва',maxClean,30,'shield'],
+['q1','Финишер','Пройдите один челлендж',chWins,1,'flag'],['q2','Покоритель','Пройдите 3 челленджа',chWins,3,'flag'],['t1','Характер','Качество 5 уровня',tMax,5,'flag'],
+['m1','Начало капитала','Накопите 10% цели',mPart,10,'coin'],['m2','Половина пути','Накопите 50% цели',mPart,50,'coin'],['m3','Цель взята','Накопите 100% цели',mPart,100,'coin'],
+['l1','Пятый уровень','Достигните 5 уровня',()=>total().n,5,'crown'],['l2','Десятый уровень','Достигните 10 уровня',()=>total().n,10,'crown'],['l3','Чемпион','Достигните 25 уровня',()=>total().n,25,'crown']];
+const IC={ok:'M34 51l11 11 22-24',fire:'M50 30c2 9 15 14 15 27a15 15 0 0 1-30 0c0-6 4-9 6-14 2 4 4 5 6 5 2-6 1-12 3-18z',star:'M50 31l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z',clock:'M50 32a18 18 0 1 0 .1 0zM50 40v11l8 5',shield:'M50 31l17 6v12c0 11-8 17-17 21-9-4-17-10-17-21V37z',flag:'M38 70V32h27l-6 9 6 9H38',coin:'M50 32a18 18 0 1 0 .1 0zM50 41v18M44 46h12M44 54h12',crown:'M32 63l-2-25 11 9 9-14 9 14 11-9-2 25z'};
+const medal=(b,on)=>{const t=+b[0].slice(1),c=on?[['#8d5f32','#d39a62'],['#8b8b93','#d9d9df'],['#a27c3a','#f3dda8']][t-1]:['#1d1d21','#2c2c31'],k=on?'#17120a':'#5c5c64';return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 3l41 23.500v47L50 97 9 73.500v-47z" fill="${c[0]}"/><path d="M50 3l41 23.500L50 50 9 26.500z" fill="${c[1]}" opacity=".55"/><path d="M50 12l33 19v38L50 88 17 69V31z" fill="${c[1]}"/><path d="${IC[b[5]]}" fill="none" stroke="${k}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+function play2(dx,up,bad,last){if(up)play('level');else if(bad)play('badge');else if(dx<0)play('undo');else if(dx>0)play(last&&pre(last,'focus:')?'focus':last&&/^m/.test(last.q)&&st.money&&st.money.ins.some(i=>'m'+i.id===last.q)?'coin':'tick')}
+function award(){const g=st.badges||(st.badges={}),n=BD.filter(b=>!g[b[0]]&&b[3]()>=b[4]);n.forEach(b=>{g[b[0]]=today()});return n}
+/* значки за то, что накопилось без нажатий: старый прогресс, дни без срыва */
+function awardQuiet(){if(document.querySelector('dialog[open]'))return;const n=award();if(!n.length)return;if(save()){render();more(n.length===1?'Новый значок: '+n[0][1]:'Новых значков: '+n.length+'. Они на вкладке «Рост»')}}
+function renderBadges(){const g=st.badges||{},box=$('medals');box.textContent='';$('bNum').textContent=BD.filter(b=>g[b[0]]).length+' из '+BD.length;
+ BD.forEach(b=>{const on=!!g[b[0]],e=el('button',on?'got':'');e.innerHTML=medal(b,on);e.append(el('span','',b[1]));e.onclick=()=>{const v=Math.min(b[4],b[3]());$('bName').textContent=b[1];$('bArt').innerHTML=medal(b,on);$('bText').textContent=b[2];$('bBar').style.width=(on?100:v/b[4]*100)+'%';$('bProg').textContent=on?'Получен '+dt(g[b[0]]).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):v+' из '+b[4];$('bDlg').showModal()};box.append(e)})}
+const more=t=>say(($('toast').hidden?'':$('toast').textContent+'. ')+t);
+const sndTxt=()=>{$('sndBtn').hidden=!st;$('sndBtn').textContent=st&&st.snd===false?'Звуки: выключены':'Звуки: включены'};
+$('sndBtn').onclick=()=>{const o=st.snd;st.snd=o===false;if(!save()){st.snd=o;return}sndTxt();play('badge')};
+function act(d,f){hush();const xp0=sum(()=>true);
  const was=total().n,ws=STATS.map(s=>stat(s[0]).n),copy=JSON.stringify(st);
- f();const notes=settle(d);
+ f();const notes=settle(d),got=award();
  if(!save()){st=JSON.parse(copy);render();return false}
  render();const now=total().n;
  STATS.forEach((s,i)=>{const n=stat(s[0]).n;if(n>ws[i])notes.push(s[1]+': уровень '+n)});
+ const xp1=sum(()=>true),last=st.log.length&&st.log.filter(real).pop(),bt=got.length?(got.length>1?'Новые значки: ':'Новый значок: ')+got.map(b=>b[1]).join(', '):'';if(bt)notes.push(bt);
  if(notes.length)say(notes.join('. '));
- if(now>was){figure($('winFig'));$('winT').textContent='Уровень '+now;const r=rank(now);$('winP').textContent=r!==rank(was)?'Новое звание: '+r:'Ваше звание: '+r;$('win').showModal()}
+ play2(xp1-xp0,now>was,got.length,last);
+ if(now>was){figure($('winFig'));$('winT').textContent='Уровень '+now;const r=rank(now);$('winP').textContent=(r!==rank(was)?'Новое звание: '+r:'Ваше звание: '+r)+(bt?'. '+bt:'');$('win').showModal()}
  return true}
 
 /* фигура: правая половина, левая зеркально */
@@ -317,7 +361,7 @@ function renderTraits(){
  a.forEach(k=>{const t=tOf(k),v=tLev(k),q='trait:'+k,on=has(q,d),e=el('div','tr'),h=el('div','row'),bar=el('div','bar'),i=el('i'),r=el('div','q'+(on?' on':'')),b=el('button','do'),c=el('span','box'),w=el('span');
   h.append(el('b','',t[1]),el('span','dim','Уровень '+v.n));i.style.width=v.xp/v.need*100+'%';bar.append(i);c.innerHTML=CHECK;
   w.append(el('span','t',tNow(t,d)),el('small','',SN[t[2]]+', +20'));b.append(c,w);b.setAttribute('aria-pressed',String(on));
-  b.onclick=()=>{const n=tLev(k).n,was=has(q,d);if(!was)fly(c,20);if(act(d,()=>{if(was)st.log=st.log.filter(l=>!(l.q===q&&l.d===d));else st.log.push({q,d,s:t[2],x:20})})&&tLev(k).n>n)say(t[1]+': уровень '+tLev(k).n)};
+  b.onclick=()=>{const n=tLev(k).n,was=has(q,d);if(!was)fly(c,20);if(act(d,()=>{if(was)st.log=st.log.filter(l=>!(l.q===q&&l.d===d));else st.log.push({q,d,s:t[2],x:20})})&&tLev(k).n>n)more(t[1]+': уровень '+tLev(k).n)};
   r.append(b);if(!on){const o=el('button','ed','Другое');o.setAttribute('aria-label','Другое задание: '+t[1]);o.onclick=()=>{if(!st.swap||st.swap.d!==d)st.swap={d,n:{}};st.swap.n[k]=(st.swap.n[k]||0)+1;if(save())render()};r.append(o)}
   e.append(h,bar,r);$('traits').append(e)})}
 /* челленджи: пропуски считаются по датам, поэтому хранить их не нужно */
@@ -331,7 +375,7 @@ function chMark(c,d){const i=c.done.indexOf(d),q='ch:'+c.id;let w='';
  const ok=act(d,()=>{if(i>=0)c.done.splice(i,1);else c.done.push(d);
   st.log=st.log.filter(l=>!(l.q===q&&l.d===d));if(i<0)st.log.push({q,d,s:c.s,x:chX(c.done.length)});
   chMs(c.L).forEach(m=>{const k='chm:'+c.id+':'+m[0],h=has(k);if(c.done.length>=m[0]&&!h){st.log.push({q:k,d,s:'will',x:m[1]});w=(m[0]===c.L?'Челлендж пройден':'Челлендж, дней: '+m[0])+'. Бонус +'+m[1]+' к воле'}if(c.done.length<m[0]&&h)st.log=st.log.filter(l=>l.q!==k)})});
- if(ok&&w)say(w)}
+ if(ok&&w)more(w)}
 function chDrop(c,won){const old=JSON.stringify(st);if(won)st.chWon=(st.chWon||[]).concat({t:c.t,L:c.L,d:c.done.slice().sort().pop()});st.chs=st.chs.filter(x=>x!==c);if(!save())st=JSON.parse(old);render()}
 function chCard(c){
  const z=chState(c),cur=z.t?z.n:z.n+1,e=el('div','ch'),h=el('div','row'),info=el('p','dim'),add=(t,cl,f)=>{const b=el('button',cl,t);b.onclick=()=>f(b);e.append(b);return b};
@@ -367,7 +411,7 @@ function render(){
  $('setup').hidden=true;$('game').hidden=false;
  const t=total(),d=plus(today(),-off);
  $('name').textContent=st.name;$('rank').textContent=rank(t.n);$('lvl').textContent='Уровень '+t.n;$('toNext').textContent='ещё '+(t.need-t.xp)+' опыта';$('lvlBar').style.width=t.xp/t.need*100+'%';
- figure($('fig'));renderWill();renderTraits();renderCh();showTab();
+ figure($('fig'));renderWill();renderTraits();renderCh();renderBadges();showTab();
  [['left',['mind','body']],['right',['work','will']]].forEach(a=>{$(a[0]).textContent='';a[1].forEach(k=>{const s=stat(k),e=el('div','stat'),b=el('div','bar'),i=el('i');i.style.width=s.xp/s.need*100+'%';b.append(i);e.append(el('span','',SN[k]),el('b','',s.n),b);$(a[0]).append(e)})});
  [0,1].forEach(i=>$('d'+i).setAttribute('aria-pressed',String(off===i)));
  const box=$('quests'),qs=visible(d);box.textContent='';
@@ -412,19 +456,19 @@ $('setupForm').onsubmit=e=>{e.preventDefault();const n=$('sName').value.trim(),q
  if(!n||q.length<3){$('sErr').textContent=n?'Выберите хотя бы три дела.':'Напишите, как вас зовут.';return}
  st={v:1,name:n,quests:q.map(p=>({id:uid(),c:today(),t:p[0],s:p[1],x:p[2],once:false})),log:[],weeks:{},money:null};
  if(!save()){st=null;return}render();scrollTo(0,0)};
-function openSet(){$('nForm').hidden=$('cCopy').hidden=!st;$('nName').value=st?st.name:'';$('cText').value='';$('cErr').textContent='';$('setDlg').showModal()}
+function openSet(){$('nForm').hidden=$('cCopy').hidden=!st;$('nName').value=st?st.name:'';$('cText').value='';$('cErr').textContent='';sndTxt();$('setDlg').showModal()}
 $('openSet').onclick=$('haveCopy').onclick=openSet;
 $('nForm').onsubmit=e=>{e.preventDefault();const n=$('nName').value.trim();if(!n)return;st.name=n;if(save()){$('setDlg').close();render()}};
 $('cCopy').onclick=()=>{$('cText').value=JSON.stringify(st);$('cText').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
  $('cErr').textContent='';$('cCopy').textContent=ok?'Скопировано, вставьте в заметки':'Текст готов, скопируйте его из поля'};
-const good=s=>s&&typeof s.name==='string'&&s.weeks&&typeof s.weeks==='object'&&Array.isArray(s.quests)&&s.quests.every(q=>q&&typeof q.id==='string'&&typeof q.t==='string'&&SN[q.s]&&q.x>0&&typeof q.c==='string')&&Array.isArray(s.log)&&s.log.every(l=>l&&typeof l.q==='string'&&/^\d{4}-\d\d-\d\d$/.test(l.d)&&SN[l.s]&&typeof l.x==='number'&&isFinite(l.x)&&(l.m===undefined||typeof l.m==='number'))&&(!s.focus||(typeof s.focus.end==='number'&&s.focus.min>0&&s.focus.min<=60))&&(!s.chs||(Array.isArray(s.chs)&&s.chs.every(c=>c&&typeof c.id==='string'&&typeof c.t==='string'&&!!chP(c.k)&&SN[c.s]&&c.L>=7&&c.L<=100&&c.L%1===0&&/^\d{4}-\d\d-\d\d$/.test(c.start)&&Array.isArray(c.done)&&c.done.every(d=>/^\d{4}-\d\d-\d\d$/.test(d)))))&&(!s.chWon||(Array.isArray(s.chWon)&&s.chWon.every(w=>w&&typeof w.t==='string')))&&(!s.traits||(Array.isArray(s.traits)&&s.traits.length<4&&s.traits.every(tOf)))&&(!s.swap||(s.swap.n&&typeof s.swap.n==='object'&&Object.keys(s.swap.n).every(k=>s.swap.n[k]>=0&&s.swap.n[k]%1===0)))&&(!s.clean||(Array.isArray(s.clean)&&s.clean.every(c=>c&&typeof c.id==='string'&&typeof c.t==='string'&&/^\d{4}-\d\d-\d\d$/.test(c.since)&&typeof c.best==='number'&&Array.isArray(c.got))))&&(!s.money||(s.money.target>0&&typeof s.money.name==='string'&&typeof s.money.cur==='string'&&Array.isArray(s.money.ins)&&s.money.ins.every(i=>i&&typeof i.a==='number'&&/^\d{4}-\d\d-\d\d$/.test(i.d))));
+const good=s=>s&&typeof s.name==='string'&&s.weeks&&typeof s.weeks==='object'&&Array.isArray(s.quests)&&s.quests.every(q=>q&&typeof q.id==='string'&&typeof q.t==='string'&&SN[q.s]&&q.x>0&&typeof q.c==='string')&&Array.isArray(s.log)&&s.log.every(l=>l&&typeof l.q==='string'&&/^\d{4}-\d\d-\d\d$/.test(l.d)&&SN[l.s]&&typeof l.x==='number'&&isFinite(l.x)&&(l.m===undefined||typeof l.m==='number'))&&(!s.focus||(typeof s.focus.end==='number'&&s.focus.min>0&&s.focus.min<=60))&&(!s.chs||(Array.isArray(s.chs)&&s.chs.every(c=>c&&typeof c.id==='string'&&typeof c.t==='string'&&!!chP(c.k)&&SN[c.s]&&c.L>=7&&c.L<=100&&c.L%1===0&&/^\d{4}-\d\d-\d\d$/.test(c.start)&&Array.isArray(c.done)&&c.done.every(d=>/^\d{4}-\d\d-\d\d$/.test(d)))))&&(!s.badges||(typeof s.badges==='object'&&Object.keys(s.badges).every(k=>/^\d{4}-\d\d-\d\d$/.test(s.badges[k]))))&&(!s.chWon||(Array.isArray(s.chWon)&&s.chWon.every(w=>w&&typeof w.t==='string')))&&(!s.traits||(Array.isArray(s.traits)&&s.traits.length<4&&s.traits.every(tOf)))&&(!s.swap||(s.swap.n&&typeof s.swap.n==='object'&&Object.keys(s.swap.n).every(k=>s.swap.n[k]>=0&&s.swap.n[k]%1===0)))&&(!s.clean||(Array.isArray(s.clean)&&s.clean.every(c=>c&&typeof c.id==='string'&&typeof c.t==='string'&&/^\d{4}-\d\d-\d\d$/.test(c.since)&&typeof c.best==='number'&&Array.isArray(c.got))))&&(!s.money||(s.money.target>0&&typeof s.money.name==='string'&&typeof s.money.cur==='string'&&Array.isArray(s.money.ins)&&s.money.ins.every(i=>i&&typeof i.a==='number'&&/^\d{4}-\d\d-\d\d$/.test(i.d))));
 $('cForm').onsubmit=e=>{e.preventDefault();let n=null;try{n=mig(JSON.parse($('cText').value))}catch(x){}
  if(!good(n)){$('cErr').textContent='Это не похоже на копию прогресса. Вставьте текст целиком.';return}
- const old=st;st=n;if(!save()){st=old;return}$('setDlg').close();render();say('Прогресс восстановлен')};
+ const old=st;st=n;if(!save()){st=old;return}$('setDlg').close();render();say('Прогресс восстановлен');awardQuiet()};
 document.querySelectorAll('[data-close]').forEach(b=>{b.onclick=()=>{let d=b;while(d.nodeName!=='DIALOG')d=d.parentNode;d.close()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hEnd();else{tick();if(st&&st.focus&&($('fDlg').open||$('fDlg').hasAttribute('open')))wake()}if(!document.hidden&&st&&!document.querySelector('dialog[open]')){render();cleanCheck()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hEnd();else{tick();if(st&&st.focus&&($('fDlg').open||$('fDlg').hasAttribute('open')))wake()}if(!document.hidden&&st&&!document.querySelector('dialog[open]')){render();cleanCheck();awardQuiet()}});
 window.addEventListener('storage',e=>{if(e.key===K){st=load();render()}});
-st=load();render();if(st){cleanCheck();if(st.focus)fShow()}
+st=load();render();if(st){cleanCheck();awardQuiet();if(st.focus)fShow()}
 if('serviceWorker' in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
