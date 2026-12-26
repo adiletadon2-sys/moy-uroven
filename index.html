@@ -102,7 +102,7 @@ dialog .seg{background:#0b0b0c}
  <p class="dim" style="margin-top:10px">Реальные дела дают опыт. Опыт поднимает уровень, и фигура превращается в золото.</p>
  <form id="setupForm" novalidate>
   <label>Как вас зовут<input id="sName" maxlength="24" autocomplete="off"></label>
-  <div><h2>Ваши ежедневные дела</h2><p class="dim">Выберите хотя бы три. Потом можно изменить и добавить свои.</p><div class="pick" id="pick"></div></div>
+  <div id="sPick"><h2>Ваши ежедневные дела</h2><p class="dim">Выберите хотя бы три. Потом можно изменить и добавить свои.</p><div class="pick" id="pick"></div></div>
   <p class="err" id="sErr"></p><button class="main">Начать</button>
  </form>
  <button class="plain" id="haveCopy" style="width:100%;margin-top:8px">У меня есть копия прогресса</button>
@@ -113,13 +113,13 @@ dialog .seg{background:#0b0b0c}
  <div class="hero" data-tab="day"><div id="left"></div><svg id="fig" viewBox="0 0 200 244" role="img" aria-label="Ваша фигура"></svg><div id="right"></div></div>
  <div class="lvl"><b id="lvl"></b><span class="dim" id="toNext"></span></div>
  <div class="bar"><i id="lvlBar"></i></div>
- <section class="s" data-tab="day">
+ <section class="s" data-tab="day" data-old>
   <div class="row"><h2>Дела</h2><button class="plain" id="addQ" style="color:var(--gold)">Добавить</button></div>
   <div class="seg"><button id="d0">Сегодня</button><button id="d1">Вчера</button></div>
   <div id="quests"></div><p class="dim" id="streak" style="margin-top:12px"></p>
  </section>
  <button id="chToday" data-tab="day" style="width:100%;margin-top:24px;display:flex;justify-content:space-between;align-items:center;min-height:56px"><span>Челленджи</span><span class="dim" id="chCount"></span></button>
- <section class="s" data-tab="day">
+ <section class="s" data-tab="day" data-old>
   <div class="row"><h2>Качества</h2><button class="plain" id="tPick" style="color:var(--gold)">Выбрать</button></div>
   <p class="dim" id="tInfo" style="margin-top:4px"></p><div id="traits"></div>
  </section>
@@ -200,6 +200,7 @@ dialog .seg{background:#0b0b0c}
 <div id="toast" role="status" hidden></div>
 <script>
 (() => {
+  const SHOW = false;
   const $ = (i) => document.getElementById(i), K = "my-level-v1", DAY = 864e5;
   document.querySelectorAll("dialog").forEach((d) => {
     if (d.showModal) return;
@@ -311,7 +312,7 @@ dialog .seg{background:#0b0b0c}
   }
   function weekTarget(m) {
     if (!st.weeks[m]) {
-      const s = st.quests.filter((q) => !q.off && !q.once).reduce((a, q) => a + q.x, 0);
+      const s = SHOW ? st.quests.filter((q) => !q.off && !q.once).reduce((a, q) => a + q.x, 0) : (st.chs || []).length * 20;
       st.weeks[m] = Math.max(150, Math.round(s * 5 / 10) * 10);
     }
     return st.weeks[m];
@@ -421,7 +422,7 @@ dialog .seg{background:#0b0b0c}
     ["l2", "Десятый уровень", "Достигните 10 уровня", () => total().n, 10, "crown"],
     ["l3", "Чемпион", "Достигните 25 уровня", () => total().n, 25, "crown"]
   ];
-  const IC = { ok: "M34 51l11 11 22-24", fire: "M50 30c2 9 15 14 15 27a15 15 0 0 1-30 0c0-6 4-9 6-14 2 4 4 5 6 5 2-6 1-12 3-18z", star: "M50 31l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z", clock: "M50 32a18 18 0 1 0 .1 0zM50 40v11l8 5", shield: "M50 31l17 6v12c0 11-8 17-17 21-9-4-17-10-17-21V37z", flag: "M38 70V32h27l-6 9 6 9H38", coin: "M50 32a18 18 0 1 0 .1 0zM50 41v18M44 46h12M44 54h12", crown: "M32 63l-2-25 11 9 9-14 9 14 11-9-2 25z" };
+  const ALL = BD, IC = { ok: "M34 51l11 11 22-24", fire: "M50 30c2 9 15 14 15 27a15 15 0 0 1-30 0c0-6 4-9 6-14 2 4 4 5 6 5 2-6 1-12 3-18z", star: "M50 31l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z", clock: "M50 32a18 18 0 1 0 .1 0zM50 40v11l8 5", shield: "M50 31l17 6v12c0 11-8 17-17 21-9-4-17-10-17-21V37z", flag: "M38 70V32h27l-6 9 6 9H38", coin: "M50 32a18 18 0 1 0 .1 0zM50 41v18M44 46h12M44 54h12", crown: "M32 63l-2-25 11 9 9-14 9 14 11-9-2 25z" };
   const medal = (b, on) => {
     const t = +b[0].slice(1), c = on ? [["#8d5f32", "#d39a62"], ["#8b8b93", "#d9d9df"], ["#a27c3a", "#f3dda8"]][t - 1] : ["#1d1d21", "#2c2c31"], k = on ? "#17120a" : "#5c5c64";
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 3l41 23.500v47L50 97 9 73.500v-47z" fill="${c[0]}"/><path d="M50 3l41 23.500L50 50 9 26.500z" fill="${c[1]}" opacity=".55"/><path d="M50 12l33 19v38L50 88 17 69V31z" fill="${c[1]}"/><path d="${IC[b[5]]}" fill="none" stroke="${k}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -449,10 +450,10 @@ dialog .seg{background:#0b0b0c}
     }
   }
   function renderBadges() {
-    const g = st.badges || {}, box = $("medals");
+    const g = st.badges || {}, BD2 = ALL.filter((b) => SHOW || g[b[0]] || ["p1", "p2", "t1"].indexOf(b[0]) < 0), box = $("medals");
     box.textContent = "";
-    $("bNum").textContent = BD.filter((b) => g[b[0]]).length + " из " + BD.length;
-    BD.forEach((b) => {
+    $("bNum").textContent = BD2.filter((b) => g[b[0]]).length + " из " + BD2.length;
+    BD2.forEach((b) => {
       const on = !!g[b[0]], e = el("button", on ? "got" : "");
       e.innerHTML = medal(b, on);
       e.append(el("span", "", b[1]));
@@ -808,6 +809,11 @@ dialog .seg{background:#0b0b0c}
       s.chs = [Object.assign({ L: 30, s: p ? p[3] : "will" }, s.ch)];
     }
     delete s.ch;
+    if (!SHOW && !s.nq && s.weeks && Array.isArray(s.log)) {
+      const m = monday(today());
+      if (!s.log.some((l) => l.q === "week" + m)) delete s.weeks[m];
+      s.nq = 1;
+    }
     return s;
   }
   function chState(c) {
@@ -1146,7 +1152,7 @@ dialog .seg{background:#0b0b0c}
   };
   function showTab() {
     document.querySelectorAll("[data-tab]").forEach((e) => {
-      e.hidden = e.getAttribute("data-tab") !== tab;
+      e.hidden = e.getAttribute("data-tab") !== tab || !SHOW && e.hasAttribute("data-old");
     });
     document.querySelectorAll("[data-go]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-go") === tab)));
   }
@@ -1356,6 +1362,7 @@ dialog .seg{background:#0b0b0c}
       st.log.push({ q: "m" + id, d: today(), s: "work", x: mXp(a) });
     });
   };
+  $("sPick").hidden = !SHOW;
   PRE.forEach((p) => {
     const b = el("button", "", p[0]);
     b.type = "button";
@@ -1367,11 +1374,11 @@ dialog .seg{background:#0b0b0c}
   $("setupForm").onsubmit = (e) => {
     e.preventDefault();
     const n = $("sName").value.trim(), q = PRE.filter((p, i) => $("pick").children[i].getAttribute("aria-pressed") === "true");
-    if (!n || q.length < 3) {
+    if (!n || SHOW && q.length < 3) {
       $("sErr").textContent = n ? "Выберите хотя бы три дела." : "Напишите, как вас зовут.";
       return;
     }
-    st = { v: 1, name: n, quests: q.map((p) => ({ id: uid(), c: today(), t: p[0], s: p[1], x: p[2], once: false })), log: [], weeks: {}, money: null };
+    st = { v: 1, name: n, quests: (SHOW ? q : []).map((p) => ({ id: uid(), c: today(), t: p[0], s: p[1], x: p[2], once: false })), log: [], weeks: {}, money: null };
     if (!save()) {
       st = null;
       return;

@@ -102,7 +102,7 @@ dialog .seg{background:#0b0b0c}
  <p class="dim" style="margin-top:10px">Реальные дела дают опыт. Опыт поднимает уровень, и фигура превращается в золото.</p>
  <form id="setupForm" novalidate>
   <label>Как вас зовут<input id="sName" maxlength="24" autocomplete="off"></label>
-  <div><h2>Ваши ежедневные дела</h2><p class="dim">Выберите хотя бы три. Потом можно изменить и добавить свои.</p><div class="pick" id="pick"></div></div>
+  <div id="sPick"><h2>Ваши ежедневные дела</h2><p class="dim">Выберите хотя бы три. Потом можно изменить и добавить свои.</p><div class="pick" id="pick"></div></div>
   <p class="err" id="sErr"></p><button class="main">Начать</button>
  </form>
  <button class="plain" id="haveCopy" style="width:100%;margin-top:8px">У меня есть копия прогресса</button>
@@ -113,13 +113,13 @@ dialog .seg{background:#0b0b0c}
  <div class="hero" data-tab="day"><div id="left"></div><svg id="fig" viewBox="0 0 200 244" role="img" aria-label="Ваша фигура"></svg><div id="right"></div></div>
  <div class="lvl"><b id="lvl"></b><span class="dim" id="toNext"></span></div>
  <div class="bar"><i id="lvlBar"></i></div>
- <section class="s" data-tab="day">
+ <section class="s" data-tab="day" data-old>
   <div class="row"><h2>Дела</h2><button class="plain" id="addQ" style="color:var(--gold)">Добавить</button></div>
   <div class="seg"><button id="d0">Сегодня</button><button id="d1">Вчера</button></div>
   <div id="quests"></div><p class="dim" id="streak" style="margin-top:12px"></p>
  </section>
  <button id="chToday" data-tab="day" style="width:100%;margin-top:24px;display:flex;justify-content:space-between;align-items:center;min-height:56px"><span>Челленджи</span><span class="dim" id="chCount"></span></button>
- <section class="s" data-tab="day">
+ <section class="s" data-tab="day" data-old>
   <div class="row"><h2>Качества</h2><button class="plain" id="tPick" style="color:var(--gold)">Выбрать</button></div>
   <p class="dim" id="tInfo" style="margin-top:4px"></p><div id="traits"></div>
  </section>
@@ -199,6 +199,8 @@ dialog .seg{background:#0b0b0c}
 <dialog id="win" class="full"><div><svg id="winFig" viewBox="0 0 200 244"></svg><h1 id="winT"></h1><p id="winP"></p><button class="main" data-close>Дальше</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
+/* «Дела» и «Качества» временно скрыты; true вернёт их вместе с сохранёнными данными */
+const SHOW=false;
 const $=i=>document.getElementById(i),K='my-level-v1',DAY=864e5;
 document.querySelectorAll('dialog').forEach(d=>{if(d.showModal)return;d.classList.add('old');d.showModal=()=>d.setAttribute('open','');d.close=()=>d.removeAttribute('open')});
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -241,7 +243,7 @@ const has=(q,d)=>st.log.some(l=>l.q===q&&(!d||l.d===d));
 const visible=d=>st.quests.filter(q=>has(q.id,d)||(!q.off&&q.c<=d&&(!q.once||!has(q.id))));
 const pre=(l,p)=>l.q.indexOf(p)===0,real=l=>l.q!=='perfect'&&!pre(l,'week')&&!pre(l,'clean:')&&!pre(l,'chm:');
 function streak(d){const days={};st.log.forEach(l=>{if(real(l))days[l.d]=1});let n=0;if(!days[d])d=plus(d,-1);while(days[d]){n++;d=plus(d,-1)}return n}
-function weekTarget(m){if(!st.weeks[m]){const s=st.quests.filter(q=>!q.off&&!q.once).reduce((a,q)=>a+q.x,0);st.weeks[m]=Math.max(150,Math.round(s*5/10)*10)}return st.weeks[m]}
+function weekTarget(m){if(!st.weeks[m]){const s=SHOW?st.quests.filter(q=>!q.off&&!q.once).reduce((a,q)=>a+q.x,0):(st.chs||[]).length*20;st.weeks[m]=Math.max(150,Math.round(s*5/10)*10)}return st.weeks[m]}
 const weekSum=m=>{const e=plus(m,6);return sum(l=>l.d>=m&&l.d<=e&&l.q.indexOf('week')!==0)};
 function bonus(id,on,d,s,x){const i=st.log.findIndex(l=>l.q===id&&(id!=='perfect'||l.d===d));if(on&&i<0){st.log.push({q:id,d,s,x});return true}if(!on&&i>=0)st.log.splice(i,1);return false}
 function settle(d){
@@ -271,13 +273,13 @@ const BD=[['a1','Первый шаг','Выполните первое дело'
 ['q1','Финишер','Пройдите один челлендж',chWins,1,'flag'],['q2','Покоритель','Пройдите 3 челленджа',chWins,3,'flag'],['t1','Характер','Качество 5 уровня',tMax,5,'flag'],
 ['m1','Начало капитала','Накопите 10% цели',mPart,10,'coin'],['m2','Половина пути','Накопите 50% цели',mPart,50,'coin'],['m3','Цель взята','Накопите 100% цели',mPart,100,'coin'],
 ['l1','Пятый уровень','Достигните 5 уровня',()=>total().n,5,'crown'],['l2','Десятый уровень','Достигните 10 уровня',()=>total().n,10,'crown'],['l3','Чемпион','Достигните 25 уровня',()=>total().n,25,'crown']];
-const IC={ok:'M34 51l11 11 22-24',fire:'M50 30c2 9 15 14 15 27a15 15 0 0 1-30 0c0-6 4-9 6-14 2 4 4 5 6 5 2-6 1-12 3-18z',star:'M50 31l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z',clock:'M50 32a18 18 0 1 0 .1 0zM50 40v11l8 5',shield:'M50 31l17 6v12c0 11-8 17-17 21-9-4-17-10-17-21V37z',flag:'M38 70V32h27l-6 9 6 9H38',coin:'M50 32a18 18 0 1 0 .1 0zM50 41v18M44 46h12M44 54h12',crown:'M32 63l-2-25 11 9 9-14 9 14 11-9-2 25z'};
+const ALL=BD,IC={ok:'M34 51l11 11 22-24',fire:'M50 30c2 9 15 14 15 27a15 15 0 0 1-30 0c0-6 4-9 6-14 2 4 4 5 6 5 2-6 1-12 3-18z',star:'M50 31l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z',clock:'M50 32a18 18 0 1 0 .1 0zM50 40v11l8 5',shield:'M50 31l17 6v12c0 11-8 17-17 21-9-4-17-10-17-21V37z',flag:'M38 70V32h27l-6 9 6 9H38',coin:'M50 32a18 18 0 1 0 .1 0zM50 41v18M44 46h12M44 54h12',crown:'M32 63l-2-25 11 9 9-14 9 14 11-9-2 25z'};
 const medal=(b,on)=>{const t=+b[0].slice(1),c=on?[['#8d5f32','#d39a62'],['#8b8b93','#d9d9df'],['#a27c3a','#f3dda8']][t-1]:['#1d1d21','#2c2c31'],k=on?'#17120a':'#5c5c64';return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 3l41 23.500v47L50 97 9 73.500v-47z" fill="${c[0]}"/><path d="M50 3l41 23.500L50 50 9 26.500z" fill="${c[1]}" opacity=".55"/><path d="M50 12l33 19v38L50 88 17 69V31z" fill="${c[1]}"/><path d="${IC[b[5]]}" fill="none" stroke="${k}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
 function play2(dx,up,bad,last){if(up)play('level');else if(bad)play('badge');else if(dx<0)play('undo');else if(dx>0)play(last&&pre(last,'focus:')?'focus':last&&/^m/.test(last.q)&&st.money&&st.money.ins.some(i=>'m'+i.id===last.q)?'coin':'tick')}
 function award(){const g=st.badges||(st.badges={}),n=BD.filter(b=>!g[b[0]]&&b[3]()>=b[4]);n.forEach(b=>{g[b[0]]=today()});return n}
 /* значки за то, что накопилось без нажатий: старый прогресс, дни без срыва */
 function awardQuiet(){if(document.querySelector('dialog[open]'))return;const n=award();if(!n.length)return;if(save()){render();more(n.length===1?'Новый значок: '+n[0][1]:'Новых значков: '+n.length+'. Они на вкладке «Рост»')}}
-function renderBadges(){const g=st.badges||{},box=$('medals');box.textContent='';$('bNum').textContent=BD.filter(b=>g[b[0]]).length+' из '+BD.length;
+function renderBadges(){const g=st.badges||{},BD=ALL.filter(b=>SHOW||g[b[0]]||['p1','p2','t1'].indexOf(b[0])<0),box=$('medals');box.textContent='';$('bNum').textContent=BD.filter(b=>g[b[0]]).length+' из '+BD.length;
  BD.forEach(b=>{const on=!!g[b[0]],e=el('button',on?'got':'');e.innerHTML=medal(b,on);e.append(el('span','',b[1]));e.onclick=()=>{const v=Math.min(b[4],b[3]());$('bName').textContent=b[1];$('bArt').innerHTML=medal(b,on);$('bText').textContent=b[2];$('bBar').style.width=(on?100:v/b[4]*100)+'%';$('bProg').textContent=on?'Получен '+dt(g[b[0]]).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):v+' из '+b[4];$('bDlg').showModal()};box.append(e)})}
 const more=t=>say(($('toast').hidden?'':$('toast').textContent+'. ')+t);
 const sndTxt=()=>{$('sndBtn').hidden=!st;$('sndBtn').textContent=st&&st.snd===false?'Звуки: выключены':'Звуки: включены'};
@@ -374,7 +376,10 @@ function renderTraits(){
 const chP=k=>CH.filter(c=>c[0]===k)[0],chX=n=>Math.min(40,20+Math.floor((n-1)/10)*10),chSkip=L=>Math.max(1,Math.floor(L/10));
 const chMs=L=>[[Math.ceil(L/3),50],[Math.ceil(L*2/3),100],[L,300]].map(m=>[m[0],Math.max(5,Math.round(m[1]*L/150)*5)]);
 /* старый формат: один челлендж в поле ch */
-function mig(s){if(!s||typeof s!=='object')return s;if(s.ch){const p=chP(s.ch.k);s.chs=[Object.assign({L:30,s:p?p[3]:'will'},s.ch)]}delete s.ch;return s}
+function mig(s){if(!s||typeof s!=='object')return s;if(s.ch){const p=chP(s.ch.k);s.chs=[Object.assign({L:30,s:p?p[3]:'will'},s.ch)]}delete s.ch;
+ /* цель недели считалась от «Дел»: один раз пересчитать */
+ if(!SHOW&&!s.nq&&s.weeks&&Array.isArray(s.log)){const m=monday(today());if(!s.log.some(l=>l.q==='week'+m))delete s.weeks[m];s.nq=1}
+ return s}
 function chState(c){const d=today(),n=c.done.length,t=c.done.indexOf(d)>=0,passed=Math.max(0,Math.round((dt(d)-dt(c.start))/DAY)),miss=Math.max(0,passed-n+(t?1:0));return{n,t,miss,left:chSkip(c.L)-miss,win:n>=c.L,lost:n<c.L&&miss>chSkip(c.L)}}
 const chTxt=(c,i)=>{const p=chP(c.k);return p[4]?p[4][Math.min(p[4].length-1,i)]:c.t};
 function chMark(c,d){const i=c.done.indexOf(d),q='ch:'+c.id;let w='';
@@ -437,7 +442,7 @@ $('chForm').onsubmit=e=>{e.preventDefault();const own=chK==='own',p=chP(chK),t=o
 function renderPick(){$('tList').textContent='';TR.forEach(t=>{const on=(st.traits||[]).indexOf(t[0])>=0,b=el('button','',t[1]);b.append(el('span','','Уровень '+tLev(t[0]).n+', прокачивает: '+SN[t[2]]));b.setAttribute('aria-pressed',String(on));
  b.onclick=()=>{const a=(st.traits||[]).slice();$('tErr').textContent='';if(on)a.splice(a.indexOf(t[0]),1);else if(a.length>2){$('tErr').textContent='Уже выбрано три. Сначала уберите одно из них.';return}else a.push(t[0]);st.traits=a;if(save()){render();renderPick()}};$('tList').append(b)})}
 $('tPick').onclick=()=>{$('tErr').textContent='';renderPick();$('tDlg').showModal()};
-function showTab(){document.querySelectorAll('[data-tab]').forEach(e=>{e.hidden=e.getAttribute('data-tab')!==tab});document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-go')===tab)))}
+function showTab(){document.querySelectorAll('[data-tab]').forEach(e=>{e.hidden=e.getAttribute('data-tab')!==tab||(!SHOW&&e.hasAttribute('data-old'))});document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-go')===tab)))}
 document.querySelectorAll('[data-go]').forEach(b=>{b.onclick=()=>{tab=b.getAttribute('data-go');showTab();scrollTo(0,0)}});
 $('chToday').onclick=()=>{tab='chal';showTab();scrollTo(0,0)};
 
@@ -486,10 +491,11 @@ $('aSum').oninput=()=>{const a=parse($('aSum').value);$('aHint').textContent=a>0
 $('aForm').onsubmit=e=>{e.preventDefault();const a=parse($('aSum').value);if(!(a>0)){$('aErr').textContent='Введите сумму числом.';return}
  $('aDlg').close();act(today(),()=>{const id=uid();st.money.ins.push({id,d:today(),a});st.log.push({q:'m'+id,d:today(),s:'work',x:mXp(a)})})};
 
+$('sPick').hidden=!SHOW;
 PRE.forEach(p=>{const b=el('button','',p[0]);b.type='button';b.append(el('span','',SN[p[1]]+', +'+p[2]));b.setAttribute('aria-pressed',String(!!p[3]));b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));$('pick').append(b)});
 $('setupForm').onsubmit=e=>{e.preventDefault();const n=$('sName').value.trim(),q=PRE.filter((p,i)=>$('pick').children[i].getAttribute('aria-pressed')==='true');
- if(!n||q.length<3){$('sErr').textContent=n?'Выберите хотя бы три дела.':'Напишите, как вас зовут.';return}
- st={v:1,name:n,quests:q.map(p=>({id:uid(),c:today(),t:p[0],s:p[1],x:p[2],once:false})),log:[],weeks:{},money:null};
+ if(!n||(SHOW&&q.length<3)){$('sErr').textContent=n?'Выберите хотя бы три дела.':'Напишите, как вас зовут.';return}
+ st={v:1,name:n,quests:(SHOW?q:[]).map(p=>({id:uid(),c:today(),t:p[0],s:p[1],x:p[2],once:false})),log:[],weeks:{},money:null};
  if(!save()){st=null;return}render();scrollTo(0,0)};
 function openSet(){$('nForm').hidden=$('cCopy').hidden=!st;$('nName').value=st?st.name:'';$('cText').value='';$('cErr').textContent='';sndTxt();$('setDlg').showModal()}
 $('openSet').onclick=$('haveCopy').onclick=openSet;
