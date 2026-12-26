@@ -87,10 +87,12 @@ dialog .seg{background:#0b0b0c}
 @media(prefers-reduced-motion:no-preference){.fly{animation:fly 1s ease-out}@keyframes fly{from{opacity:1}to{opacity:0;transform:translateY(-70px)}}#fig .new{animation:glow 1.1s ease-out}@keyframes glow{0%,40%{fill:#fffbe9}}}
 .grid30{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-gap:5px;margin:14px 0 6px}.grid30 span{display:grid;place-items:center;height:30px;border-radius:7px;background:#1f1f23;color:#8b8882;font-size:13px}
 .grid30 .ok{background:var(--gold);color:#17120a;font-weight:600}.grid30 .cur{box-shadow:inset 0 0 0 2px var(--gold);color:var(--ink)}
-.ch{border-bottom:1px solid var(--line);padding:18px 0 6px}.ch b{font-size:17px;word-break:break-word}.ch .q{border:0}.ch .plain{min-height:44px}.ch>button:not(.plain){width:100%;margin:8px 0}#chLen{flex-wrap:wrap}
+.ch{border-bottom:1px solid var(--line);padding:18px 0 6px}.ch b{font-size:17px;word-break:break-word}.ch .q{border:0}.ch .plain{min-height:44px}.ch>button:not(.plain):not(.link){width:100%;margin:8px 0}#chLen{flex-wrap:wrap}
 .medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:10px;margin-top:14px}
 .medals button{background:none;padding:6px 2px;font-size:13px;line-height:1.25;color:var(--dim);display:flex;flex-direction:column;align-items:center}.medals .got{color:var(--ink)}
 .medals svg{width:74px;margin-bottom:6px;flex:none}#bArt svg{display:block;width:100%}
+#tabs button{flex:1 1 auto;padding:0 6px;font-size:15px}
+.subs{margin:14px 0 4px}.subs .q .do{padding:8px 0;min-height:52px}.steps{margin-left:15px;padding-left:16px;border-left:2px solid var(--line)}.steps .q .box{width:24px;height:24px;border-radius:7px;margin-right:12px}.steps .q .do{min-height:46px}.link{background:none;color:var(--gold);padding:0;font-size:15px;min-height:44px}
 </style>
 </head>
 <body>
@@ -116,13 +118,14 @@ dialog .seg{background:#0b0b0c}
   <div class="seg"><button id="d0">Сегодня</button><button id="d1">Вчера</button></div>
   <div id="quests"></div><p class="dim" id="streak" style="margin-top:12px"></p>
  </section>
- <section class="s" data-tab="day">
-  <div class="row"><h2>Челленджи</h2><button class="plain" id="chGo" style="color:var(--gold)">Добавить</button></div>
-  <p class="dim" id="chInfo" style="margin-top:4px">Одно задание в день, от 7 до 100 дней. По пути ждут бонусы к воле.</p><div id="chAll"></div><p class="dim" id="chWon" style="margin-top:12px"></p>
- </section>
+ <button id="chToday" data-tab="day" style="width:100%;margin-top:24px;display:flex;justify-content:space-between;align-items:center;min-height:56px"><span>Челленджи</span><span class="dim" id="chCount"></span></button>
  <section class="s" data-tab="day">
   <div class="row"><h2>Качества</h2><button class="plain" id="tPick" style="color:var(--gold)">Выбрать</button></div>
   <p class="dim" id="tInfo" style="margin-top:4px"></p><div id="traits"></div>
+ </section>
+ <section class="s" data-tab="chal">
+  <div class="row"><h2>Челленджи</h2><button class="plain" id="chGo" style="color:var(--gold)">Добавить</button></div>
+  <p class="dim" id="chInfo" style="margin-top:4px">Одно задание в день, от 7 до 100 дней. Большой челлендж можно разбить на подцели, а подцели на шаги.</p><div id="chAll"></div><p class="dim" id="chWon" style="margin-top:12px"></p>
  </section>
  <section class="s" data-tab="will">
   <h2>Фокус</h2><p class="dim" id="fInfo" style="margin-top:4px"></p>
@@ -147,7 +150,7 @@ dialog .seg{background:#0b0b0c}
  <section class="s" data-tab="grow">
   <div class="row"><h2>Достижения</h2><span class="dim" id="bNum"></span></div><div class="medals" id="medals"></div>
  </section>
- <nav id="tabs"><button data-go="day">Сегодня</button><button data-go="will">Воля</button><button data-go="grow">Рост</button></nav>
+ <nav id="tabs"><button data-go="day">Сегодня</button><button data-go="chal">Челленджи</button><button data-go="will">Воля</button><button data-go="grow">Рост</button></nav>
 </div>
 </main>
 
@@ -165,6 +168,9 @@ dialog .seg{background:#0b0b0c}
 
 <dialog id="bDlg"><div class="row"><h2 id="bName"></h2><button class="plain" data-close>Закрыть</button></div>
 <div id="bArt" style="width:150px;margin:14px auto"></div><p id="bText" style="text-align:center"></p><div class="bar" style="margin-top:16px"><i id="bBar"></i></div><p class="dim" id="bProg" style="text-align:center;margin-top:8px"></p></dialog>
+
+<dialog id="sDlg"><div class="row"><h2 id="sTitle"></h2><button class="plain" data-close>Закрыть</button></div>
+<form id="sForm" novalidate><label id="sLab"><span id="sCap"></span><textarea id="sText" autocomplete="off" style="font-size:17px;height:120px"></textarea></label><p class="err" id="sbErr"></p><button class="main">Сохранить</button><button type="button" id="sUp">Поднять выше</button><button type="button" class="bad" id="sDel"></button></form></dialog>
 
 <dialog id="tDlg"><div class="row"><h2>Какие качества растить</h2><button class="plain" data-close>Готово</button></div>
 <p class="dim" style="margin-top:8px">До трёх одновременно, так проще удержать внимание. Уровни сохраняются, даже если качество убрать.</p><p class="err" id="tErr"></p><div class="pick" id="tList"></div></dialog>
@@ -838,6 +844,136 @@ dialog .seg{background:#0b0b0c}
     if (!save()) st = JSON.parse(old);
     render();
   }
+  const subDone = (x) => x.subs && x.subs.length ? x.subs.every((y) => y.d) : !!x.d, openCh = {}, shut = {};
+  const subCount = (c) => {
+    const a = c.subs || [];
+    return [a.filter(subDone).length, a.length];
+  };
+  function subSync(c) {
+    const d = today(), set = (x, on, v) => {
+      const q = "sub:" + x.id, h = has(q);
+      if (on && !h) st.log.push({ q, d, s: c.s, x: v });
+      if (!on && h) st.log = st.log.filter((l) => l.q !== q);
+    };
+    (c.subs || []).forEach((x) => {
+      (x.subs || []).forEach((y) => set(y, !!y.d, 10));
+      set(x, subDone(x), 20);
+    });
+  }
+  const subAct = (c, f) => act(today(), () => {
+    f();
+    subSync(c);
+  });
+  let sEd = null;
+  function subOpen(c, parent, x) {
+    sEd = { c, parent, x };
+    const step = !!parent;
+    $("sTitle").textContent = x ? step ? "Изменить шаг" : "Изменить подцель" : step ? "Новые шаги" : "Новые подцели";
+    $("sCap").textContent = x ? "Название" : step ? "Шаги для «" + parent.t + "». Каждый с новой строки" : "Подцели для «" + c.t + "». Каждая с новой строки";
+    $("sText").value = x ? x.t : "";
+    $("sbErr").textContent = "";
+    $("sDel").hidden = $("sUp").hidden = !x;
+    $("sDel").textContent = "Удалить";
+    delete $("sDel").dataset.sure;
+    $("sDlg").showModal();
+    if (!x) $("sText").focus();
+  }
+  const sList = () => {
+    const o = sEd.parent || sEd.c;
+    return o.subs || (o.subs = []);
+  };
+  $("sForm").onsubmit = (e) => {
+    e.preventDefault();
+    const L = $("sText").value.split("\n").map((t) => t.trim().slice(0, 100)).filter(Boolean), { c, x } = sEd;
+    if (!L.length) {
+      $("sbErr").textContent = "Напишите хотя бы одну строку.";
+      return;
+    }
+    if (sList().length + (x ? 0 : L.length) > 50) {
+      $("sbErr").textContent = "Не больше 50 в одном списке.";
+      return;
+    }
+    if (subAct(c, () => {
+      if (x) x.t = L.join(" ").slice(0, 100);
+      else {
+        L.forEach((t, i) => sList().push({ id: uid() + i, t, d: "" }));
+        if (sEd.parent) shut[sEd.parent.id] = false;
+      }
+    })) $("sDlg").close();
+  };
+  $("sUp").onclick = () => {
+    const a = sList(), i = a.indexOf(sEd.x);
+    if (i > 0 && subAct(sEd.c, () => {
+      a.splice(i, 1);
+      a.splice(i - 1, 0, sEd.x);
+    })) $("sDlg").close();
+    else if (i === 0) $("sbErr").textContent = "Уже на первом месте.";
+  };
+  $("sDel").onclick = () => {
+    const b = $("sDel");
+    if (!b.dataset.sure) {
+      b.dataset.sure = "1";
+      b.textContent = sEd.x.subs && sEd.x.subs.length ? "Точно удалить вместе с шагами?" : "Точно удалить?";
+      return;
+    }
+    const a = sList();
+    if (subAct(sEd.c, () => {
+      a.splice(a.indexOf(sEd.x), 1);
+      if (sEd.parent && !a.length) sEd.parent.d = "";
+    })) $("sDlg").close();
+  };
+  function subRow(c, parent, x) {
+    const kids = x.subs && x.subs.length, on = subDone(x), r = el("div", "q" + (on ? " on" : "")), b = el("button", "do"), k = el("span", "box"), w = el("span"), e = el("button", "ed", "Править"), xp = parent ? 10 : 20;
+    k.innerHTML = CHECK;
+    w.append(el("span", "t", x.t));
+    if (kids) w.append(el("small", "", "Шагов: " + x.subs.filter((y) => y.d).length + " из " + x.subs.length + (shut[x.id] ? ", показать" : ", свернуть")));
+    b.append(k, w);
+    if (kids) {
+      b.setAttribute("aria-expanded", String(!shut[x.id]));
+      b.onclick = () => {
+        shut[x.id] = !shut[x.id];
+        render();
+      };
+    } else {
+      b.setAttribute("aria-pressed", String(on));
+      b.onclick = () => {
+        if (!on) fly(k, xp);
+        subAct(c, () => {
+          x.d = on ? "" : today();
+        });
+      };
+    }
+    e.setAttribute("aria-label", "Править: " + x.t);
+    e.onclick = () => subOpen(c, parent, x);
+    r.append(b, e);
+    return r;
+  }
+  function subBlock(c) {
+    const n = subCount(c), box = el("div", "subs"), h = el("div", "row"), link = (t, f) => {
+      const b = el("button", "link", t);
+      b.onclick = f;
+      return b;
+    };
+    h.append(el("b", "", "Подцели"), el("span", "dim", n[1] ? n[0] + " из " + n[1] : ""));
+    box.append(h);
+    if (n[1]) {
+      const bar = el("div", "bar"), i = el("i"), parts = c.subs.map((x) => x.subs && x.subs.length ? x.subs.filter((y) => y.d).length / x.subs.length : x.d ? 1 : 0);
+      i.style.width = parts.reduce((a, v) => a + v, 0) / n[1] * 100 + "%";
+      bar.append(i);
+      box.append(bar);
+    }
+    (c.subs || []).forEach((x) => {
+      box.append(subRow(c, null, x));
+      const kids = x.subs && x.subs.length;
+      if (kids && shut[x.id]) return;
+      const st2 = el("div", "steps");
+      (x.subs || []).forEach((y) => st2.append(subRow(c, x, y)));
+      if (kids || !x.d) st2.append(link(kids ? "Добавить шаг" : "Разбить на шаги", () => subOpen(c, x)));
+      if (st2.children.length) box.append(st2);
+    });
+    box.append(link("Добавить подцель", () => subOpen(c)));
+    return box;
+  }
   function chCard(c) {
     const z = chState(c), cur = z.t ? z.n : z.n + 1, e = el("div", "ch"), h = el("div", "row"), info = el("p", "dim"), add = (t, cl, f) => {
       const b = el("button", cl, t);
@@ -845,14 +981,21 @@ dialog .seg{background:#0b0b0c}
       e.append(b);
       return b;
     };
-    h.append(el("b", "", c.t), el("span", "dim", z.win ? "Пройден" : z.lost ? "Сорван" : "Пропусков в запасе: " + z.left));
+    h.append(el("b", "", c.t), el("span", "dim", z.win ? "Пройден" : z.lost ? "Сорван" : "Запас: " + z.left + " дн."));
     e.append(h, info);
     info.textContent = z.win ? "Выполнены все дни: " + c.L : z.lost ? "Выполнено дней: " + z.n + " из " + c.L + ". Опыт остался, можно начать снова." : "День " + cur + " из " + c.L;
     const g = el("div", "grid30"), from = Math.floor((Math.min(cur, c.L) - 1) / 30) * 30 + 1;
     for (let i = from; i <= Math.min(c.L, from + 29); i++) g.append(el("span", i <= z.n ? "ok" : i === cur && !z.lost ? "cur" : "", i));
     g.setAttribute("role", "img");
     g.setAttribute("aria-label", "Выполнено дней: " + z.n + " из " + c.L);
-    e.append(g);
+    const open = openCh[c.id] === void 0 ? st.chs.length === 1 : openCh[c.id], sn = subCount(c), more2 = () => {
+      const b = add(open ? "Свернуть" : "Подцели и дни" + (sn[1] ? ": " + sn[0] + " из " + sn[1] : ""), "link", () => {
+        openCh[c.id] = !open;
+        render();
+      });
+      b.setAttribute("aria-expanded", String(open));
+      if (open) e.append(g, subBlock(c));
+    };
     if (z.lost) {
       add("Начать сначала", "", () => {
         const b = JSON.stringify(st);
@@ -860,7 +1003,14 @@ dialog .seg{background:#0b0b0c}
         if (!save()) st = JSON.parse(b);
         render();
       });
-      add("Убрать", "plain", () => chDrop(c));
+      more2();
+      add("Убрать", "plain", (b) => {
+        if (!b.dataset.sure && sn[1]) {
+          b.dataset.sure = "1";
+          b.textContent = "Точно убрать вместе с подцелями?";
+          b.style.color = "var(--bad)";
+        } else chDrop(c);
+      });
       return e;
     }
     if (!z.win || z.t) {
@@ -877,15 +1027,22 @@ dialog .seg{background:#0b0b0c}
       e.append(r);
     }
     if (z.win) {
-      add("Забрать в пройденные", "", () => chDrop(c, true));
+      more2();
+      add("Забрать в пройденные", "", (b) => {
+        if (!b.dataset.sure && sn[0] < sn[1]) {
+          b.dataset.sure = "1";
+          b.textContent = "Есть незакрытые подцели. Всё равно забрать?";
+        } else chDrop(c, true);
+      });
       return e;
     }
     const y = plus(today(), -1);
     if (!z.t && y >= c.start && c.done.indexOf(y) < 0) add("Отметить вчерашний день", "", () => chMark(c, y));
-    add("Бросить", "plain", (b) => {
+    more2();
+    if (open) add("Бросить", "plain", (b) => {
       if (!b.dataset.sure) {
         b.dataset.sure = "1";
-        b.textContent = "Точно бросить? Опыт останется";
+        b.textContent = sn[1] ? "Точно бросить? Подцели удалятся" : "Точно бросить? Опыт останется";
         b.style.color = "var(--bad)";
       } else chDrop(c);
     });
@@ -896,6 +1053,11 @@ dialog .seg{background:#0b0b0c}
     $("chAll").textContent = "";
     a.forEach((c) => $("chAll").append(chCard(c)));
     $("chInfo").hidden = a.length > 0;
+    const act2 = a.filter((c) => {
+      const z = chState(c);
+      return !z.lost && (!z.win || z.t);
+    });
+    $("chCount").textContent = act2.length ? "Сегодня отмечено: " + act2.filter((c) => chState(c).t).length + " из " + act2.length : a.length ? "Открыть" : "Начать первый";
     $("chWon").textContent = won.length ? "Пройдено: " + won.map((w) => w.t + " (" + (w.L || 30) + ")").join(", ") : "";
   }
   let chK = "will";
@@ -943,11 +1105,13 @@ dialog .seg{background:#0b0b0c}
       $("chErr").textContent = "Такой челлендж у вас уже есть.";
       return;
     }
-    st.chs = a.concat({ id: uid(), k: chK, t, L: own ? sL.get() : 30, s: own ? sC.get() : p[3], start: today(), done: [] });
+    const nid = uid();
+    st.chs = a.concat({ id: nid, k: chK, t, L: own ? sL.get() : 30, s: own ? sC.get() : p[3], start: today(), done: [] });
     if (!save()) {
       st.chs = a;
       return;
     }
+    openCh[nid] = true;
     $("chDlg").close();
     render();
     say("Челлендж добавлен. Первый день уже сегодня");
@@ -993,6 +1157,11 @@ dialog .seg{background:#0b0b0c}
       scrollTo(0, 0);
     };
   });
+  $("chToday").onclick = () => {
+    tab = "chal";
+    showTab();
+    scrollTo(0, 0);
+  };
   function render() {
     if (!st) {
       $("setup").hidden = false;
@@ -1240,7 +1409,8 @@ dialog .seg{background:#0b0b0c}
     $("cErr").textContent = "";
     $("cCopy").textContent = ok ? "Скопировано, вставьте в заметки" : "Текст готов, скопируйте его из поля";
   };
-  const good = (s) => s && typeof s.name === "string" && s.weeks && typeof s.weeks === "object" && Array.isArray(s.quests) && s.quests.every((q) => q && typeof q.id === "string" && typeof q.t === "string" && SN[q.s] && q.x > 0 && typeof q.c === "string") && Array.isArray(s.log) && s.log.every((l) => l && typeof l.q === "string" && /^\d{4}-\d\d-\d\d$/.test(l.d) && SN[l.s] && typeof l.x === "number" && isFinite(l.x) && (l.m === void 0 || typeof l.m === "number")) && (!s.focus || typeof s.focus.end === "number" && s.focus.min > 0 && s.focus.min <= 60) && (!s.chs || Array.isArray(s.chs) && s.chs.every((c) => c && typeof c.id === "string" && typeof c.t === "string" && !!chP(c.k) && SN[c.s] && c.L >= 7 && c.L <= 100 && c.L % 1 === 0 && /^\d{4}-\d\d-\d\d$/.test(c.start) && Array.isArray(c.done) && c.done.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)))) && (!s.badges || typeof s.badges === "object" && Object.keys(s.badges).every((k) => /^\d{4}-\d\d-\d\d$/.test(s.badges[k]))) && (!s.chWon || Array.isArray(s.chWon) && s.chWon.every((w) => w && typeof w.t === "string")) && (!s.traits || Array.isArray(s.traits) && s.traits.length < 4 && s.traits.every(tOf)) && (!s.swap || s.swap.n && typeof s.swap.n === "object" && Object.keys(s.swap.n).every((k) => s.swap.n[k] >= 0 && s.swap.n[k] % 1 === 0)) && (!s.clean || Array.isArray(s.clean) && s.clean.every((c) => c && typeof c.id === "string" && typeof c.t === "string" && /^\d{4}-\d\d-\d\d$/.test(c.since) && typeof c.best === "number" && Array.isArray(c.got))) && (!s.money || s.money.target > 0 && typeof s.money.name === "string" && typeof s.money.cur === "string" && Array.isArray(s.money.ins) && s.money.ins.every((i) => i && typeof i.a === "number" && /^\d{4}-\d\d-\d\d$/.test(i.d)));
+  const okSubs = (a, n) => a === void 0 || n > 0 && Array.isArray(a) && a.every((x) => x && typeof x.id === "string" && typeof x.t === "string" && (!x.d || /^\d{4}-\d\d-\d\d$/.test(x.d)) && okSubs(x.subs, n - 1));
+  const good = (s) => s && typeof s.name === "string" && s.weeks && typeof s.weeks === "object" && Array.isArray(s.quests) && s.quests.every((q) => q && typeof q.id === "string" && typeof q.t === "string" && SN[q.s] && q.x > 0 && typeof q.c === "string") && Array.isArray(s.log) && s.log.every((l) => l && typeof l.q === "string" && /^\d{4}-\d\d-\d\d$/.test(l.d) && SN[l.s] && typeof l.x === "number" && isFinite(l.x) && (l.m === void 0 || typeof l.m === "number")) && (!s.focus || typeof s.focus.end === "number" && s.focus.min > 0 && s.focus.min <= 60) && (!s.chs || Array.isArray(s.chs) && s.chs.every((c) => c && typeof c.id === "string" && typeof c.t === "string" && !!chP(c.k) && SN[c.s] && c.L >= 7 && c.L <= 100 && c.L % 1 === 0 && /^\d{4}-\d\d-\d\d$/.test(c.start) && Array.isArray(c.done) && c.done.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)) && okSubs(c.subs, 2))) && (!s.badges || typeof s.badges === "object" && Object.keys(s.badges).every((k) => /^\d{4}-\d\d-\d\d$/.test(s.badges[k]))) && (!s.chWon || Array.isArray(s.chWon) && s.chWon.every((w) => w && typeof w.t === "string")) && (!s.traits || Array.isArray(s.traits) && s.traits.length < 4 && s.traits.every(tOf)) && (!s.swap || s.swap.n && typeof s.swap.n === "object" && Object.keys(s.swap.n).every((k) => s.swap.n[k] >= 0 && s.swap.n[k] % 1 === 0)) && (!s.clean || Array.isArray(s.clean) && s.clean.every((c) => c && typeof c.id === "string" && typeof c.t === "string" && /^\d{4}-\d\d-\d\d$/.test(c.since) && typeof c.best === "number" && Array.isArray(c.got))) && (!s.money || s.money.target > 0 && typeof s.money.name === "string" && typeof s.money.cur === "string" && Array.isArray(s.money.ins) && s.money.ins.every((i) => i && typeof i.a === "number" && /^\d{4}-\d\d-\d\d$/.test(i.d)));
   $("cForm").onsubmit = (e) => {
     e.preventDefault();
     let n = null;
